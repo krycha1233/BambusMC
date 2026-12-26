@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DIPOL TV – program telewizyjny</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c31;--panel2:#1b2742;--text:#f4f7ff;--muted:#aab6d0;--accent:#65a7ff;--line:#2b3958;--ok:#54d69a;--warn:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#17294b 0,#0b1020 52%);font:16px/1.45 system-ui,Arial,sans-serif;color:var(--text)}.wrap{max-width:980px;margin:auto;padding:28px 16px 60px}.hero{text-align:center;margin:10px 0 24px}.logo{font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:2px}.logo span{color:var(--accent)}.sub{color:var(--muted);margin-top:4px}.card{background:rgba(20,28,49,.96);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}input,button,textarea{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:#0d1528;color:var(--text)}input{min-width:0;flex:1}button{background:var(--accent);color:#061225;font-weight:800;border:0;cursor:pointer}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}textarea{width:100%;min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:13px}.hint,.muted{color:var(--muted);font-size:13px}.status{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok)}.channel{padding:14px 0;border-bottom:1px solid var(--line)}.channel:last-child{border:0}.chhead{display:flex;gap:10px;align-items:center}.num{background:#26395d;border-radius:9px;padding:6px 10px;font-weight:900;min-width:54px;text-align:center}.chname{font-weight:800}.programme{margin:8px 0 0 64px}.programme strong{font-size:18px}.next{color:var(--muted);font-size:13px;margin-top:3px}.empty{color:var(--warn);font-weight:700}.tag{font-size:11px;color:#a9caff;border:1px solid #38537f;padding:3px 7px;border-radius:20px;margin-left:auto}.section-title{font-size:18px;font-weight:800;margin:0 0 10px}.schedule{margin:12px 0 0 64px;border-left:2px solid #38537f;padding-left:13px}.schedule-item{padding:7px 0;border-bottom:1px solid var(--line)}.schedule-time{color:#9fc4ff;font-weight:800;font-variant-numeric:tabular-nums}.schedule-title{font-weight:650}.hidden{display:none}
+.browse-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.browse-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#101a30;color:var(--text);border:1px solid var(--line);padding:11px;border-radius:12px}
+.browse-item:hover{border-color:var(--accent);background:#1b2b49}
+.browse-item .num{min-width:52px}.browse-item .browse-name{font-weight:750;overflow-wrap:anywhere}.browse-item .browse-arrow{margin-left:auto;color:var(--muted)}
+@media(max-width:560px){.browse-list{grid-template-columns:1fr 1fr}.browse-item{padding:10px 8px;gap:7px}.browse-item .num{min-width:44px;padding:5px 7px}}@media(max-width:560px){.wrap{padding:18px 12px}.card{padding:14px}.programme,.schedule{margin-left:0}.chhead{flex-wrap:wrap}}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{text-align:left}.top-actions{display:flex;align-items:center;gap:8px}
+.emoji-btn{font-size:23px;min-width:52px;padding:8px 12px}
+#channelPicker{margin-top:0}
+#terminalOverlay{position:fixed;inset:0;z-index:99999;background:#020703;color:#39ff69;font:14px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;padding:14px;overflow:hidden;display:flex;flex-direction:column}
+#terminalOverlay.hidden{display:none}
+.term-top{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #17652c;padding-bottom:9px;margin-bottom:10px}
+.term-title{font-weight:900;letter-spacing:1px;color:#8cff9e}
+.term-stop{background:#16351d;color:#d9ffe0;border:1px solid #268b3f;padding:8px 11px}
+.term-alert{border:1px solid #ffcf44;color:#ffe58a;padding:10px;margin:4px 0 10px;text-align:center;background:#171400}
+.term-alert strong{display:block;font-size:18px;letter-spacing:1px}
+.term-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;border:1px solid #145d28;padding:9px;margin-bottom:8px;color:#a8ffb7;overflow-wrap:anywhere}
+.term-log{flex:1;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;color:#39ff69;text-shadow:0 0 5px #1a9d42}
+.term-footer{border-top:1px solid #17652c;padding-top:8px;color:#8cff9e;display:flex;justify-content:space-between;gap:8px}
+.term-flash{animation:termflash .7s steps(2,end) infinite}
+@keyframes termflash{50%{opacity:.35}}
+@media(max-width:560px){.topbar{align-items:flex-start}.top-actions{flex-shrink:0}.term-meta{grid-template-columns:1fr}#terminalOverlay{padding:10px;font-size:12px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero">
+<div class="topbar">
+  <div class="brand"><div class="logo">DIPOL <span>TV</span></div><div class="sub">Sprawdź, co teraz leci i co będzie dalej</div></div>
+  <div class="top-actions">
+    <button class="secondary emoji-btn" id="hackerBtn" type="button" aria-label="Uruchom efekt terminala" title="Efekt terminala">🧑‍💻</button>
+    <button class="secondary" id="listBtn" type="button">LISTA</button>
+  </div>
+</div>
+</header>
+<section class="card hidden" id="channelPicker">
+  <div class="row" style="justify-content:space-between">
+    <div class="section-title">Wybierz kanał</div>
+    <button class="secondary" id="backBtn" type="button">← Wróć</button>
+  </div>
+  <p class="hint">Wybierz kafelek, aby zobaczyć aktualny program i ramówkę.</p>
+  <div class="row" style="margin-bottom:12px">
+    <input id="browseFilter" type="search" placeholder="Szukaj kanału, np. TVP albo 301">
+    <button class="secondary" id="clearFilter" type="button">Wyczyść</button>
+  </div>
+  <div id="browseList" class="browse-list"></div>
+</section>
+<section class="card">
+ <div class="row" style="justify-content:space-between"><div class="section-title">Dane programu TV</div><div class="status"><i id="dot" class="dot"></i><span id="status">Automatyczne wczytywanie danych…</span></div></div>
+ <p class="hint">Dane EPG wczytują się automatycznie z pliku pl.xml.gz umieszczonego obok strony. Nie musisz ręcznie wybierać pliku.</p>
+ <button class="secondary" id="reload">Odśwież dane programu</button>
+ <details style="margin-top:12px"><summary class="hint">Opcjonalnie: wczytaj plik ręcznie</summary><div class="row" style="margin-top:10px"><input id="xmlFile" type="file" accept=".xml,.xmltv,text/xml,application/xml"><button id="loadFile">Wczytaj plik</button></div></details>
+</section>
+<section class="card">
+ <div class="section-title">Wyszukaj kanał</div>
+ <div class="row"><input id="channelNumber" inputmode="numeric" placeholder="Wpisz numer kanału, np. 5"><button id="check">SPRAWDŹ</button></div>
+ <p class="hint">Po wyszukaniu kanału możesz rozwinąć ramówkę od teraz na najbliższe 24 godziny. Mapowanie jest już gotowe dla wszystkich odwiedzających stronę.</p>
+ <div id="result"></div>
+</section>
+
+<section class="card" id="browseCard">
+ <div class="section-title">📺 Lista kanałów DIPOL</div>
+ <p class="hint">Wybierz kanał z listy, aby zobaczyć, co leci teraz. Potem możesz rozwinąć jego ramówkę.</p>
+ <div class="row" style="margin-bottom:12px"><input id="browseFilter" type="search" placeholder="Filtruj listę, np. TVP albo 301"><button class="secondary" id="clearFilter" type="button">Wyczyść</button></div>
+ <div id="browseList" class="browse-list"></div>
+</section>
+
+<section class="card">
+ <div class="section-title">Mapowanie numerów DIPOL</div>
+ <p class="hint">Gotowe mapowanie numerów DIPOL jest wbudowane w stronę. Nie musisz nic wpisywać. Lista obejmuje kanały odczytane z przekazanej listy; pozostałe numery można uzupełnić po sprawdzeniu pełnej listy operatora.</p>
+ <textarea id="mapping" spellcheck="false">1=TVP 1
+2=TVP 2
+3=TVP 3 Białystok
+4=Polsat
+5=TVN
+6=TV 4
+7=TVN 7
+8=TTV
+9=Polsat 2
+10=TVP Info
+112=Extreme Sports Channel
+115=FighTime
+116=Eleven Sports 1
+117=Eleven Sports 2
+118=Eleven Sports 3
+119=Polsat Games
+200=FX
+201=FX Comedy
+202=Kino Polska
+203=Ale Kino+
+227=TVN Fabuła
+228=13TV HD
+240=Canal+ Premium
+241=Canal+ 1
+242=Canal+ Film
+243=Canal+ Seriale
+244=Canal+ 360
+245=Canal+ Dokument
+246=Canal+ Sport
+301=Minimini+
+302=Teletoon
+303=Cartoon Network
+305=BBC CBeebies
+307=Alfa TVP
+308=Duck TV
+309=TVP ABC
+401=Discovery Channel
+402=Discovery Science
+403=Discovery Historia
+404=Discovery Life
+405=DTX
+406=National Geographic Channel
+407=Nat Geo People
+408=National Geographic Wild
+409=Animal Planet
+410=BBC Earth
+411=Planete+
+412=TVP Dokument
+511=Stars TV
+512=Eska TV Extra
+516=Disco Polo Music
+517=Polsat Music
+518=Kino Polska Muzyka
+519=MUSIC BOX
+520=Eska Rock TV
+521=Vox Music TV
+522=Nuta TV
+523=Nuta Gold
+610=Polsat Reality
+611=Polsat Rodzina
+612=Antena
+613=TVP Rozrywka
+614=Food Network
+615=TV 6
+616=Fashion TV
+617=Dolce Vita TV
+618=HGTV
+701=TVN 24
+712=Newsmax Polska
+713=Belsat TV
+714=CNN
+716=BBC World News
+721=France 24 FR
+722=France 24 UK</textarea>
+ <div class="row" style="margin-top:10px"><button id="saveMap">Zapisz mapowanie</button><button class="secondary" id="showAll">Pokaż skonfigurowane kanały</button></div>
+ <div id="allChannels"></div>
+</section>
+<footer class="hint mainSection" style="text-align:center;margin-top:22px">DIPOL TV • Dane programowe pochodzą z pliku XMLTV.</footer>
+</main>
+<script>
+let programmesByChannel = new Map();
+const $ = id => document.getElementById(id);
+function setStatus(msg,ok=false){$('status').textContent=msg;$('dot').className='dot'+(ok?' ok':'')}
+function parseXmltvDate(s){
+ const m=(s||'').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+-])(\d{2})(\d{2})?/);
+ if(!m)return NaN;
+ const utc=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]);
+ const offset=(+m[8]*60+(+(m[9]||0)))*(m[7]==='+'?1:-1);
+ return utc-offset*60000;
+}
+function parseXml(text){
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(doc.querySelector('parsererror')) throw new Error('Plik XML jest uszkodzony albo ma nieprawidłowy format.');
+ const map=new Map();
+ doc.querySelectorAll('programme').forEach(p=>{
+  const id=p.getAttribute('channel'); if(!id)return;
+  const title=p.querySelector('title')?.textContent?.trim()||'Tytuł niedostępny';
+  const subtitle=p.querySelector('sub-title')?.textContent?.trim()||'';
+  const start=parseXmltvDate(p.getAttribute('start')); const stop=parseXmltvDate(p.getAttribute('stop'));
+  if(!Number.isFinite(start)||!Number.isFinite(stop))return;
+  if(!map.has(id))map.set(id,[]);
+  map.get(id).push({title,subtitle,start,stop});
+ });
+ for(const arr of map.values())arr.sort((a,b)=>a.start-b.start);
+ programmesByChannel=map;
+ setStatus('Wczytano dane dla '+map.size+' kanałów',true);
+ if($('channelNumber').value.trim())showChannel($('channelNumber').value.trim());
+}
+async function loadAutomatic(){
+ try{
+  setStatus('Pobieranie danych programu…');
+  const response=await fetch('./pl.xml.gz?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Nie znaleziono pl.xml.gz obok strony (HTTP '+response.status+').');
+  const compressed=await response.blob();
+  if(!('DecompressionStream' in window))throw new Error('Ta przeglądarka nie obsługuje automatycznego rozpakowania pliku. Użyj Chrome lub Edge.');
+  const stream=compressed.stream().pipeThrough(new DecompressionStream('gzip'));
+  const text=await new Response(stream).text();
+  parseXml(text);
+ }catch(e){setStatus('Nie udało się automatycznie wczytać danych: '+e.message)}
+}
+function parseMapping(){return $('mapping').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.indexOf('=');if(i<1)return null;return {number:line.slice(0,i).trim(),id:line.slice(i+1).trim()}}).filter(Boolean)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(t){return new Date(t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}
+function showChannel(number){
+ const entry=parseMapping().find(x=>x.number===String(number));
+ if(!entry){$('result').innerHTML='<p class="empty">Nie ma mapowania dla kanału '+escapeHtml(number)+'. Dodaj je w polu mapowania.</p>';return}
+ const list=programmesByChannel.get(entry.id)||[]; const now=Date.now(); const current=list.find(p=>p.start<=now&&p.stop>now); const upcoming=list.filter(p=>p.stop>now).slice(0,30);
+ let html='<div class="channel"><div class="chhead"><span class="num">'+escapeHtml(number)+'</span><span class="chname">'+escapeHtml(entry.id)+'</span><span class="tag">DIPOL</span></div>';
+ if(current){html+='<div class="programme"><div class="muted">TERAZ LECI</div><strong>'+escapeHtml(current.title)+'</strong>'+(current.subtitle?'<div class="muted">'+escapeHtml(current.subtitle)+'</div>':'')+'<div class="next">Do '+fmt(current.stop)+'</div>';
+  const next=upcoming.find(p=>p.start>=current.stop);
+  if(next)html+='<div class="next">Następnie: <b>'+escapeHtml(next.title)+'</b> • '+fmt(next.start)+'</div>';
+ }else{html+='<div class="programme empty">'+(list.length?'Brak danych o programie o tej godzinie.':'Brak programu dla tego kanału w pliku XML.')+'</div>'}
+ if(upcoming.length){
+  html+='<div class="schedule"><button class="secondary" type="button" id="toggleSchedule">Rozwiń ramówkę (najbliższe 24 godziny)</button><div id="scheduleList" class="hidden">';
+  upcoming.filter(p=>p.start<now+24*60*60*1000).forEach(p=>{html+='<div class="schedule-item"><span class="schedule-time">'+fmt(p.start)+'–'+fmt(p.stop)+'</span><div class="schedule-title">'+escapeHtml(p.title)+'</div>'+(p.subtitle?'<div class="muted">'+escapeHtml(p.subtitle)+'</div>':'')+'</div>'});
+  html+='</div></div>';
+ }else html+='<div class="programme next">Brak dalszej ramówki w pliku XML.</div>';
+ html+='</div>';$('result').innerHTML=html;
+ const toggle=$('toggleSchedule'); if(toggle)toggle.addEventListener('click',()=>{const panel=$('scheduleList');const opening=panel.classList.contains('hidden');panel.classList.toggle('hidden');toggle.textContent=opening?'Zwiń ramówkę':'Rozwiń ramówkę (najbliższe 24 godziny)'});
+}
+$('loadFile').addEventListener('click',async()=>{const f=$('xmlFile').files[0];if(!f){setStatus('Najpierw wybierz plik XML');return}try{setStatus('Wczytywanie pliku…');parseXml(await f.text())}catch(e){setStatus(e.message)}});
+$('reload').addEventListener('click',loadAutomatic);
+$('check').addEventListener('click',()=>showChannel($('channelNumber').value.trim()));
+$('channelNumber').addEventListener('keydown',e=>{if(e.key==='Enter')showChannel($('channelNumber').value.trim())});
+$('saveMap').addEventListener('click',()=>{try{localStorage.setItem('dipolMap',$('mapping').value);setStatus('Mapowanie zapisane w tej przeglądarce',true)}catch(e){setStatus('Nie udało się zapisać mapowania')}});
+$('showAll').addEventListener('click',()=>{const rows=parseMapping();$('allChannels').innerHTML=rows.map(x=>'<div class="channel"><div class="chhead"><span class="num">'+escapeHtml(x.number)+'</span><span class="chname">'+escapeHtml(x.id)+'</span><span class="tag">'+(programmesByChannel.has(x.id)?'DANE XML':'SPRAWDŹ ID')+'</span></div></div>').join('')});
+
+function renderBrowseList(){
+ const filter=$('browseFilter');
+ const q=(filter?.value||'').trim().toLowerCase();
+ const rows=parseMapping().filter(x=>(x.number+' '+x.id).toLowerCase().includes(q));
+ $('browseList').innerHTML=rows.map(x=>'<button type="button" class="browse-item" data-number="'+escapeHtml(x.number)+'"><span class="num">'+escapeHtml(x.number)+'</span><span class="browse-name">'+escapeHtml(x.id)+'</span><span class="browse-arrow">›</span></button>').join('');
+ $('browseList').querySelectorAll('[data-number]').forEach(btn=>btn.addEventListener('click',()=>{
+   $('channelNumber').value=btn.dataset.number;
+   showMainView();
+   showChannel(btn.dataset.number);
+ }));
+}
+function showPicker(){
+ document.querySelectorAll('.mainSection').forEach(el=>el.classList.add('hidden'));
+ $('channelPicker').classList.remove('hidden');
+ renderBrowseList();
+}
+function showMainView(){
+ $('channelPicker').classList.add('hidden');
+ document.querySelectorAll('.mainSection').forEach(el=>el.classList.remove('hidden'));
+}
+$('listBtn').addEventListener('click',showPicker);
+$('backBtn').addEventListener('click',showMainView);
+$('browseFilter').addEventListener('input',renderBrowseList);
+$('clearFilter').addEventListener('click',()=>{$('browseFilter').value='';renderBrowseList()});
+
+let terminalTick=null, terminalAudio=null, terminalEnd=0;
+const logLines=[
+ 'AUTH SESSION: DEMO_ONLY','INITIALIZING VIRTUAL CONSOLE...','LOADING MODULE 0x04F2','CHECKING DISPLAY INTERFACE: OK',
+ 'DEVICE PROFILE: READ-ONLY DEMO','NETWORK STATUS: ONLINE','PACKET STREAM: SIMULATED','ENCRYPTION LAYER: ACTIVE',
+ 'TRACE ROUTE: DEMO MODE','BUFFER STATUS: NOMINAL','PROCESS 0x00A1 RUNNING','SYSTEM CHECK: COMPLETE',
+ 'NO FILES ACCESSED','NO PASSWORDS COLLECTED','NO PERSONAL DATA STORED','CONNECTION STATUS: ESTABLISHED',
+ 'SCANNING... [SIMULATION]','PING 127.0.0.1: 1 ms','RENDERING GREEN CONSOLE...','ENDPOINT: LOCAL BROWSER'
+];
+function addTerminalLines(){
+ const log=$('termLog'), lines=[];
+ for(let i=0;i<9;i++){
+   const stamp=new Date().toLocaleTimeString('pl-PL');
+   const code='0x'+Math.floor(Math.random()*65535).toString(16).toUpperCase().padStart(4,'0');
+   lines.push('['+stamp+'] '+code+'  '+logLines[Math.floor(Math.random()*logLines.length)]);
+ }
+ log.textContent=(lines.join('\\n')+'\\n'+log.textContent).slice(0,6500);
+}
+function stopTerminal(){
+ clearInterval(terminalTick);terminalTick=null;
+ if(terminalAudio){terminalAudio.pause();terminalAudio.currentTime=0;terminalAudio=null;}
+ $('terminalOverlay').classList.add('hidden');
+}
+async function startTerminal(){
+ stopTerminal();
+ $('terminalOverlay').classList.remove('hidden');
+ const ua=navigator.userAgent||'Niedostępne';
+ const details=[
+  ['PRZEGLĄDARKA / SYSTEM',ua],['EKRAN',screen.width+' × '+screen.height],
+  ['JĘZYK',navigator.language||'Niedostępny'],
+  ['STREFA CZASOWA',Intl.DateTimeFormat().resolvedOptions().timeZone||'Niedostępna'],
+  ['RDZENIE CPU',navigator.hardwareConcurrency||'Brak informacji'],
+  ['STATUS SIECI',navigator.onLine?'ONLINE':'OFFLINE'],['PUBLICZNY ADRES IP','Pobieranie…']
+ ];
+ $('termMeta').innerHTML=details.map(x=>'<div><b>'+escapeHtml(x[0])+':</b> '+escapeHtml(x[1])+'</div>').join('');
+ $('termLog').textContent='[BOOT] DEMONSTRACYJNY TERMINAL DIPOL TV\\n[INFO] Pokazywane są tylko informacje dostępne w przeglądarce.\\n';
+ addTerminalLines();
+ try{
+  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),3500);
+  const r=await fetch('https://api.ipify.org?format=json',{cache:'no-store',signal:controller.signal});
+  clearTimeout(timeout);
+  if(!r.ok)throw new Error('Brak odpowiedzi');
+  const data=await r.json(), ip=(data.ip||'Nie udało się pobrać').toString();
+  const cell=$('termMeta').lastElementChild;
+  if(cell)cell.innerHTML='<b>PUBLICZNY ADRES IP:</b> '+escapeHtml(ip);
+  $('termLog').textContent='[NETWORK] Publiczny IP wyświetlony na ekranie. Nie jest wysyłany na e-mail.\\n'+$('termLog').textContent;
+ }catch(e){
+  const cell=$('termMeta').lastElementChild;
+  if(cell)cell.innerHTML='<b>PUBLICZNY ADRES IP:</b> niedostępny';
+ }
+ terminalAudio=new Audio('https://upload.wikimedia.org/wikipedia/commons/0/0d/NOW_screaming.ogg');
+ terminalAudio.loop=true;terminalAudio.volume=0.45;
+ terminalAudio.play().catch(()=>{$('termLog').textContent='[AUDIO] Przeglądarka zablokowała dźwięk lub brak połączenia.\\n'+$('termLog').textContent;});
+ terminalEnd=Date.now()+60000;
+ $('termAlert').classList.remove('hidden');
+ terminalTick=setInterval(()=>{
+  addTerminalLines();
+  const left=Math.max(0,Math.ceil((terminalEnd-Date.now())/1000));
+  $('termCountdown').textContent='POZOSTAŁO: '+left+' s';
+  if(left<=50)$('termAlert').classList.add('hidden');
+  if(left<=0)stopTerminal();
+ },1000);
+ setTimeout(stopTerminal,60000);
+}
+$('hackerBtn').addEventListener('click',startTerminal);
+$('stopTerminal').addEventListener('click',stopTerminal);
+
+/* Wbudowane mapowanie DIPOL jest domyślne dla wszystkich odwiedzających. */
+renderBrowseList();
+loadAutomatic();
+</script></body></html>
