@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DIPOL TV – program telewizyjny</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c31;--panel2:#1b2742;--text:#f4f7ff;--muted:#aab6d0;--accent:#65a7ff;--line:#2b3958;--ok:#54d69a;--warn:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#17294b 0,#0b1020 52%);font:16px/1.45 system-ui,Arial,sans-serif;color:var(--text)}.wrap{max-width:980px;margin:auto;padding:28px 16px 60px}.hero{text-align:center;margin:10px 0 24px}.logo{font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:2px}.logo span{color:var(--accent)}.sub{color:var(--muted);margin-top:4px}.card{background:rgba(20,28,49,.96);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}input,button,textarea{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:#0d1528;color:var(--text)}input{min-width:0;flex:1}button{background:var(--accent);color:#061225;font-weight:800;border:0;cursor:pointer}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}textarea{width:100%;min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:13px}.hint,.muted{color:var(--muted);font-size:13px}.status{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--ok)}.channel{padding:14px 0;border-bottom:1px solid var(--line)}.channel:last-child{border:0}.chhead{display:flex;gap:10px;align-items:center}.num{background:#26395d;border-radius:9px;padding:6px 10px;font-weight:900;min-width:54px;text-align:center}.chname{font-weight:800}.programme{margin:8px 0 0 64px}.programme strong{font-size:18px}.next{color:var(--muted);font-size:13px;margin-top:3px}.empty{color:var(--warn);font-weight:700}.tag{font-size:11px;color:#a9caff;border:1px solid #38537f;padding:3px 7px;border-radius:20px;margin-left:auto}.section-title{font-size:18px;font-weight:800;margin:0 0 10px}.schedule{margin:12px 0 0 64px;border-left:2px solid #38537f;padding-left:13px}.schedule-item{padding:7px 0;border-bottom:1px solid var(--line)}.schedule-time{color:#9fc4ff;font-weight:800;font-variant-numeric:tabular-nums}.schedule-title{font-weight:650}.hidden{display:none}@media(max-width:560px){.wrap{padding:18px 12px}.card{padding:14px}.programme,.schedule{margin-left:0}.chhead{flex-wrap:wrap}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero"><div class="logo">DIPOL <span>TV</span></div><div class="sub">Sprawdź, co teraz leci i co będzie dalej</div></header>
+<section class="card">
+ <div class="row" style="justify-content:space-between"><div class="section-title">Dane programu TV</div><div class="status"><i id="dot" class="dot"></i><span id="status">Automatyczne wczytywanie danych…</span></div></div>
+ <p class="hint">Dane EPG wczytują się automatycznie z pliku pl.xml.gz umieszczonego obok strony. Nie musisz ręcznie wybierać pliku.</p>
+ <button class="secondary" id="reload">Odśwież dane programu</button>
+ <details style="margin-top:12px"><summary class="hint">Opcjonalnie: wczytaj plik ręcznie</summary><div class="row" style="margin-top:10px"><input id="xmlFile" type="file" accept=".xml,.xmltv,text/xml,application/xml"><button id="loadFile">Wczytaj plik</button></div></details>
+</section>
+<section class="card">
+ <div class="section-title">Wyszukaj kanał</div>
+ <div class="row"><input id="channelNumber" inputmode="numeric" placeholder="Wpisz numer kanału, np. 5"><button id="check">SPRAWDŹ</button></div>
+ <p class="hint">Po wyszukaniu kanału możesz rozwinąć ramówkę od teraz na najbliższe 24 godziny.</p>
+ <div id="result"></div>
+</section>
+<section class="card">
+ <div class="section-title">Mapowanie numerów DIPOL</div>
+ <p class="hint">Numer kanału DIPOL = dokładny identyfikator kanału z pliku XMLTV. Możesz edytować listę.</p>
+ <textarea id="mapping" spellcheck="false">4=Polsat
+5=TVN
+301=Minimini+
+302=Teletoon
+303=Cartoon Network
+305=BBC CBeebies
+307=Alfa TVP
+308=Duck TV
+309=TVP ABC
+401=Discovery Channel
+402=Discovery Science</textarea>
+ <div class="row" style="margin-top:10px"><button id="saveMap">Zapisz mapowanie</button><button class="secondary" id="showAll">Pokaż skonfigurowane kanały</button></div>
+ <div id="allChannels"></div>
+</section>
+<footer class="hint" style="text-align:center;margin-top:22px">DIPOL TV • Dane programowe pochodzą z pliku XMLTV.</footer>
+</main>
+<script>
+let programmesByChannel = new Map();
+const $ = id => document.getElementById(id);
+function setStatus(msg,ok=false){$('status').textContent=msg;$('dot').className='dot'+(ok?' ok':'')}
+function parseXmltvDate(s){
+ const m=(s||'').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+-])(\d{2})(\d{2})?/);
+ if(!m)return NaN;
+ const utc=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]);
+ const offset=(+m[8]*60+(+(m[9]||0)))*(m[7]==='+'?1:-1);
+ return utc-offset*60000;
+}
+function parseXml(text){
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(doc.querySelector('parsererror')) throw new Error('Plik XML jest uszkodzony albo ma nieprawidłowy format.');
+ const map=new Map();
+ doc.querySelectorAll('programme').forEach(p=>{
+  const id=p.getAttribute('channel'); if(!id)return;
+  const title=p.querySelector('title')?.textContent?.trim()||'Tytuł niedostępny';
+  const subtitle=p.querySelector('sub-title')?.textContent?.trim()||'';
+  const start=parseXmltvDate(p.getAttribute('start')); const stop=parseXmltvDate(p.getAttribute('stop'));
+  if(!Number.isFinite(start)||!Number.isFinite(stop))return;
+  if(!map.has(id))map.set(id,[]);
+  map.get(id).push({title,subtitle,start,stop});
+ });
+ for(const arr of map.values())arr.sort((a,b)=>a.start-b.start);
+ programmesByChannel=map;
+ setStatus('Wczytano dane dla '+map.size+' kanałów',true);
+ if($('channelNumber').value.trim())showChannel($('channelNumber').value.trim());
+}
+async function loadAutomatic(){
+ try{
+  setStatus('Pobieranie danych programu…');
+  const response=await fetch('./pl.xml.gz?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('Nie znaleziono pl.xml.gz obok strony (HTTP '+response.status+').');
+  const compressed=await response.blob();
+  if(!('DecompressionStream' in window))throw new Error('Ta przeglądarka nie obsługuje automatycznego rozpakowania pliku. Użyj Chrome lub Edge.');
+  const stream=compressed.stream().pipeThrough(new DecompressionStream('gzip'));
+  const text=await new Response(stream).text();
+  parseXml(text);
+ }catch(e){setStatus('Nie udało się automatycznie wczytać danych: '+e.message)}
+}
+function parseMapping(){return $('mapping').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.indexOf('=');if(i<1)return null;return {number:line.slice(0,i).trim(),id:line.slice(i+1).trim()}}).filter(Boolean)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(t){return new Date(t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}
+function showChannel(number){
+ const entry=parseMapping().find(x=>x.number===String(number));
+ if(!entry){$('result').innerHTML='<p class="empty">Nie ma mapowania dla kanału '+escapeHtml(number)+'. Dodaj je w polu mapowania.</p>';return}
+ const list=programmesByChannel.get(entry.id)||[]; const now=Date.now(); const current=list.find(p=>p.start<=now&&p.stop>now); const upcoming=list.filter(p=>p.stop>now).slice(0,30);
+ let html='<div class="channel"><div class="chhead"><span class="num">'+escapeHtml(number)+'</span><span class="chname">'+escapeHtml(entry.id)+'</span><span class="tag">DIPOL</span></div>';
+ if(current){html+='<div class="programme"><div class="muted">TERAZ LECI</div><strong>'+escapeHtml(current.title)+'</strong>'+(current.subtitle?'<div class="muted">'+escapeHtml(current.subtitle)+'</div>':'')+'<div class="next">Do '+fmt(current.stop)+'</div>';
+  const next=upcoming.find(p=>p.start>=current.stop);
+  if(next)html+='<div class="next">Następnie: <b>'+escapeHtml(next.title)+'</b> • '+fmt(next.start)+'</div>';
+ }else{html+='<div class="programme empty">'+(list.length?'Brak danych o programie o tej godzinie.':'Brak programu dla tego kanału w pliku XML.')+'</div>'}
+ if(upcoming.length){
+  html+='<div class="schedule"><button class="secondary" type="button" id="toggleSchedule">Rozwiń ramówkę (najbliższe 24 godziny)</button><div id="scheduleList" class="hidden">';
+  upcoming.filter(p=>p.start<now+24*60*60*1000).forEach(p=>{html+='<div class="schedule-item"><span class="schedule-time">'+fmt(p.start)+'–'+fmt(p.stop)+'</span><div class="schedule-title">'+escapeHtml(p.title)+'</div>'+(p.subtitle?'<div class="muted">'+escapeHtml(p.subtitle)+'</div>':'')+'</div>'});
+  html+='</div></div>';
+ }else html+='<div class="programme next">Brak dalszej ramówki w pliku XML.</div>';
+ html+='</div>';$('result').innerHTML=html;
+ const toggle=$('toggleSchedule'); if(toggle)toggle.addEventListener('click',()=>{const panel=$('scheduleList');const opening=panel.classList.contains('hidden');panel.classList.toggle('hidden');toggle.textContent=opening?'Zwiń ramówkę':'Rozwiń ramówkę (najbliższe 24 godziny)'});
+}
+$('loadFile').addEventListener('click',async()=>{const f=$('xmlFile').files[0];if(!f){setStatus('Najpierw wybierz plik XML');return}try{setStatus('Wczytywanie pliku…');parseXml(await f.text())}catch(e){setStatus(e.message)}});
+$('reload').addEventListener('click',loadAutomatic);
+$('check').addEventListener('click',()=>showChannel($('channelNumber').value.trim()));
+$('channelNumber').addEventListener('keydown',e=>{if(e.key==='Enter')showChannel($('channelNumber').value.trim())});
+$('saveMap').addEventListener('click',()=>{try{localStorage.setItem('dipolMap',$('mapping').value);setStatus('Mapowanie zapisane w tej przeglądarce',true)}catch(e){setStatus('Nie udało się zapisać mapowania')}});
+$('showAll').addEventListener('click',()=>{const rows=parseMapping();$('allChannels').innerHTML=rows.map(x=>'<div class="channel"><div class="chhead"><span class="num">'+escapeHtml(x.number)+'</span><span class="chname">'+escapeHtml(x.id)+'</span><span class="tag">'+(programmesByChannel.has(x.id)?'DANE XML':'SPRAWDŹ ID')+'</span></div></div>').join('')});
+try{const saved=localStorage.getItem('dipolMap');if(saved)$('mapping').value=saved}catch(e){}
+loadAutomatic();
+</script></body></html>
