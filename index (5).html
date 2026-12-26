@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MC LEAK CHECK — publiczne informacje o profilu Minecraft.">
+  <title>MC LEAK CHECK</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="eyebrow">MINECRAFT PLAYER INTELLIGENCE</div>
+      <h1>MC <span>LEAK CHECK</span></h1>
+      <p class="subtitle">Sprawdzaj publiczne informacje o profilu gracza.</p>
+    </header>
+
+    <section class="search" aria-label="Wyszukiwanie gracza">
+      <label for="nickname">NICK GRACZA</label>
+      <div class="search-row">
+        <input id="nickname" type="text" minlength="3" maxlength="16"
+          placeholder="Wpisz nick Minecraft..." autocomplete="off">
+        <button id="checkButton" type="button">SPRAWDŹ</button>
+      </div>
+      <p class="hint">Wpisz nick Minecraft (3–16 znaków: litery, cyfry i podkreślenie).</p>
+    </section>
+
+    <section id="result" class="result" aria-live="polite">
+      <div class="empty-state">
+        <div class="scan-icon">⌕</div>
+        <h2>Oczekiwanie na wyszukiwanie</h2>
+        <p>Wpisz nick powyżej, aby sprawdzić publiczny profil.</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>MC LEAK CHECK <span>•</span> Nie pobieramy haseł ani prywatnych adresów IP.</p>
+    </footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
